@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <h1 class="text-3xl font-bold text-gray-800 mb-6">Chi Tiết Chấm Công</h1>
+    <div class="bg-white p-6 rounded-lg shadow">
+        <h2 class="text-lg font-semibold text-gray-700 mb-4">{{ att.user.full_name }} - {{ att.date.strftime('%d/%m/%Y') }}</h2>
+        {% if att.morning_check_in or att.afternoon_check_in %}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {% if att.morning_check_in %}
+                    <div>
+                        <h3 class="text-md font-semibold text-gray-700">Ca Sáng</h3>
+                        <p>Giờ vào: {{ att.morning_check_in.strftime('%H:%M') if att.morning_check_in else 'N/A' }}</p>
+                        <p>Giờ ra: {{ att.morning_check_out.strftime('%H:%M') if att.morning_check_out else 'N/A' }}</p>
+                        {% if att.image_proof %}
+                            <p>Ảnh: <a href="{{ url_for('static', filename='images/' + att.image_proof) }}" target="_blank" class="text-blue-600 hover:text-blue-800">Xem</a></p>
+                        {% endif %}
+                        {% if att.late_reason %}
+                            <p>Lý do muộn: {{ att.late_reason }}</p>
+                        {% elif is_late %}
+                            <p>Đi muộn: Có (Sau 08:00)</p>
+                        {% endif %}
+                    </div>
+                {% endif %}
+                {% if att.afternoon_check_in %}
+                    <div>
+                        <h3 class="text-md font-semibold text-gray-700">Ca Chiều</h3>
+                        <p>Giờ vào: {{ att.afternoon_check_in.strftime('%H:%M') if att.afternoon_check_in else 'N/A' }}</p>
+                        <p>Giờ ra: {{ att.afternoon_check_out.strftime('%H:%M') if att.afternoon_check_out else 'N/A' }}</p>
+                        {% if att.image_proof %}
+                            <p>Ảnh: <a href="{{ url_for('static', filename='images/' + att.image_proof) }}" target="_blank" class="text-blue-600 hover:text-blue-800">Xem</a></p>
+                        {% endif %}
+                        {% if att.late_reason %}
+                            <p>Lý do muộn: {{ att.late_reason }}</p>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+            <p class="mt-2">Tổng thời gian làm: {{ '{:.2f}'.format(total_time) }} giờ</p>
+            <a href="{{ url_for('admin_edit_attendance', att_id=att.id) }}" class="mt-4 inline-block bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Chỉnh Sửa</a>
+        {% elif leave %}
+            <div>
+                <h3 class="text-md font-semibold text-gray-700">Nghỉ Phép</h3>
+                <p>Lý do: {{ leave.reason }}</p>
+            </div>
+        {% else %}
+            <p class="text-gray-600">Không có thông tin chấm công hoặc nghỉ phép cho ngày này.</p>
+        {% endif %}
+        <a href="{{ url_for('admin_attendance') }}" class="mt-4 inline-block bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600">Quay Lại</a>
+    </div>
+</div>
+{% endblock %}

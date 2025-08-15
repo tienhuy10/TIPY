@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Thống Kê Chấm Công</h2>
+<table class="table">
+    <thead>
+        <tr>
+            <th>Khoảng Thời Gian</th>
+            <th>Số Lần Đi Muộn</th>
+            <th>Số Lần Về Sớm</th>
+            <th>Giờ Thiếu</th>
+            <th>Tổng Công</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for period, data in stats.items() %}
+            <tr>
+                <td>{{ period }}</td>
+                <td>{{ data.late }}</td>
+                <td>{{ data.early }}</td>
+                <td>{{ '%.2f' % data.missing }} giờ</td>
+                <td>{{ '%.2f' % data.work }}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+<h3>Lý Do Nghỉ (Tháng {{ now.month }})</h3>
+<table class="table">
+    <thead>
+        <tr>
+            <th>Nhân Viên</th>
+            <th>Ngày</th>
+            <th>Ca</th>
+            <th>Lý Do</th>
+            <th>Trạng Thái</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for name, date, shift, reason, status in leave_reasons %}
+            <tr>
+                <td>{{ name }}</td>
+                <td>{{ date }}</td>
+                <td>{{ shift.capitalize() }}</td>
+                <td>{{ reason or '-' }}</td>
+                <td>{{ status.capitalize() }}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

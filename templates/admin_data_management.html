@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <h1 class="text-3xl font-bold text-gray-800 mb-6">Quản Lý Dữ Liệu</h1>
+
+    <!-- Filter Form -->
+    <div class="bg-white p-6 rounded-lg shadow mb-6">
+        <h2 class="text-lg font-semibold text-gray-700 mb-4">Bộ Lọc Chấm Công</h2>
+        <form method="POST" action="{{ url_for('admin_data_management') }}" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-gray-700">Tháng</label>
+                <input type="number" name="month" value="{{ month }}" min="1" max="12" class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600">
+            </div>
+            <div>
+                <label class="block text-gray-700">Năm</label>
+                <input type="number" name="year" value="{{ year }}" min="2020" max="2030" class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600">
+            </div>
+            <div>
+                <label class="block text-gray-700">Kỳ</label>
+                <select name="period" class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    <option value="all" {% if period == 'all' %}selected{% endif %}>Tất Cả</option>
+                    <option value="month" {% if period == 'month' %}selected{% endif %}>Tháng</option>
+                    <option value="week" {% if period == 'week' %}selected{% endif %}>Tuần</option>
+                    <option value="year" {% if period == 'year' %}selected{% endif %}>Năm</option>
+                </select>
+            </div>
+            <div class="md:col-span-1 flex items-end">
+                <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 w-full">Lọc</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="bg-white p-6 rounded-lg shadow mb-6">
+        <h2 class="text-lg font-semibold text-gray-700 mb-4">Chấm Công</h2>
+        {% if attendances %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="border-b">
+                            <th class="py-2">ID</th>
+                            <th class="py-2">Nhân Viên</th>
+                            <th class="py-2">Ngày</th>
+                            <th class="py-2">Hành Động</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for att in attendances %}
+                            <tr class="border-b">
+                                <td class="py-2">{{ att.id }}</td>
+                                <td class="py-2">{{ att.user.full_name if att.user else 'Unknown' }}</td>
+                                <td class="py-2">{{ att.date.strftime('%d/%m/%Y') }}</td>
+                                <td class="py-2">
+                                    <form method="POST" action="{{ url_for('admin_data_management') }}" onsubmit="return confirm('Bạn có chắc chắn muốn xóa chấm công này?');">
+                                        <input type="hidden" name="delete_attendance" value="{{ att.id }}">
+                                        <button type="submit" class="bg-red-600 text-white px-2 py-1 rounded hover:bg-red-700">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <form method="POST" action="{{ url_for('admin_data_management') }}" class="mt-4" onsubmit="return confirm('Bạn có chắc chắn muốn xóa chấm công theo bộ lọc?');">
+                    <input type="hidden" name="batch_delete_attendance" value="1">
+                    <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">Xóa Chấm Công Theo Bộ Lọc</button>
+                </form>
+            </div>
+        {% else %}
+            <p class="text-gray-600">Không có chấm công nào trong bộ lọc.</p>
+        {% endif %}
+    </div>
+
+    <div class="bg-white p-6 rounded-lg shadow mb-6">
+        <h2 class="text-lg font-semibold text-gray-700 mb-4">Đơn Xin Nghỉ</h2>
+        {% if leave_requests %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="border-b">
+                            <th class="py-2">ID</th>
+                            <th class="py-2">Nhân Viên</th>
+                            <th class="py-2">Ngày</th>
+                            <th class="py-2">Trạng Thái</th>
+                            <th class="py-2">Hành Động</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for leave in leave_requests %}
+                            <tr class="border-b">
+                                <td class="py-2">{{ leave.id }}</td>
+                                <td class="py-2">{{ leave.user.full_name if leave.user else 'Unknown' }}</td>
+                                <td class="py-2">{{ leave.date.strftime('%d/%m/%Y') }}</td>
+                                <td class="py-2">{{ leave.status }}</td>
+                                <td class="py-2">
+                                    <form method="POST" action="{{ url_for('admin_data_management') }}" onsubmit="return confirm('Bạn có chắc chắn muốn xóa đơn xin này?');">
+                                        <input type="hidden" name="delete_leave" value="{{ leave.id }}">
+                                        <button type="submit" class="bg-red-600 text-white px-2 py-1 rounded hover:bg-red-700">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <form method="POST" action="{{ url_for('admin_data_management') }}" class="mt-4" onsubmit="return confirm('Bạn có chắc chắn muốn xóa tất cả đơn xin?');">
+                    <input type="hidden" name="batch_delete_leave" value="1">
+                    <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">Xóa Tất Cả Đơn Xin</button>
+                </form>
+            </div>
+        {% else %}
+            <p class="text-gray-600">Không có đơn xin nào.</p>
+        {% endif %}
+    </div>
+
+    <div class="bg-white p-6 rounded-lg shadow">
+        <h2 class="text-lg font-semibold text-gray-700 mb-4">Lý Do Bổ Sung</h2>
+        {% if supp_atts %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="border-b">
+                            <th class="py-2">ID</th>
+                            <th class="py-2">Nhân Viên</th>
+                            <th class="py-2">Ngày</th>
+                            <th class="py-2">Ca</th>
+                            <th class="py-2">Hành Động</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for supp in supp_atts %}
+                            <tr class="border-b">
+                                <td class="py-2">{{ supp.id }}</td>
+                                <td class="py-2">{{ supp.user.full_name if supp.user else 'Unknown' }}</td>
+                                <td class="py-2">{{ supp.date.strftime('%d/%m/%Y') }}</td>
+                                <td class="py-2">{{ supp.shift }}</td>
+                                <td class="py-2">
+                                    <form method="POST" action="{{ url_for('admin_data_management') }}" onsubmit="return confirm('Bạn có chắc chắn muốn xóa lý do này?');">
+                                        <input type="hidden" name="delete_supp" value="{{ supp.id }}">
+                                        <button type="submit" class="bg-red-600 text-white px-2 py-1 rounded hover:bg-red-700">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <form method="POST" action="{{ url_for('admin_data_management') }}" class="mt-4" onsubmit="return confirm('Bạn có chắc chắn muốn xóa tất cả lý do bổ sung?');">
+                    <input type="hidden" name="batch_delete_supp" value="1">
+                    <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">Xóa Tất Cả Lý Do</button>
+                </form>
+            </div>
+        {% else %}
+            <p class="text-gray-600">Không có lý do bổ sung nào.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

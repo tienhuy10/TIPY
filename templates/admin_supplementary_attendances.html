@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Xem Tất Cả Chấm Công Bổ Sung</h2>
+{% if supp_atts %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Nhân Viên</th>
+                <th>Ngày</th>
+                <th>Ca</th>
+                <th>Loại</th>
+                <th>Thời Gian</th>
+                <th>Lý Do</th>
+                <th>Ảnh</th>
+                <th>Trạng Thái</th>
+                <th>Phản Hồi</th>
+                <th>Hành Động</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for att in supp_atts %}
+                <tr>
+                    <td>{{ att.user.full_name }}</td>
+                    <td>{{ att.date }}</td>
+                    <td>{{ att.shift.capitalize() }}</td>
+                    <td>{{ att.check_type.capitalize() }}</td>
+                    <td>{{ att.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>{{ att.reason or '-' }}</td>
+                    <td><a href="{{ url_for('static', filename='images/' + att.image_proof) }}" target="_blank">Xem</a></td>
+                    <td>{{ att.status.capitalize() }}</td>
+                    <td>{{ att.admin_response or '-' }}</td>
+                    <td>
+                        {% if att.status == 'pending' %}
+                            <form method="post" action="{{ url_for('approve_supplementary_attendance', supp_id=att.id) }}">
+                                <label>Phản hồi: <textarea name="admin_response"></textarea></label><br>
+                                <button type="submit">Duyệt</button>
+                            </form>
+                            <form method="post" action="{{ url_for('reject_supplementary_attendance', supp_id=att.id) }}">
+                                <label>Phản hồi: <textarea name="admin_response"></textarea></label><br>
+                                <button type="submit">Từ Chối</button>
+                            </form>
+                        {% else %}
+                            Đã xử lý
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <p>Không có yêu cầu chấm công bổ sung nào.</p>
+{% endif %}
+<a href="{{ url_for('admin_attendance') }}">Quay Lại</a>
+{% endblock %}

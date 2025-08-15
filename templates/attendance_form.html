@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <h1 class="text-3xl font-bold text-gray-800 mb-6">Chấm Công</h1>
+    <div class="bg-white p-6 rounded-lg shadow">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <p class="mb-4 {{ 'text-green-600' if category == 'success' else 'text-red-600' if category == 'error' else 'text-yellow-600' }}">{{ message }}</p>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Kiểm tra nếu đã chấm công -->
+        {% if (is_morning and already_checked.morning['in'] and already_checked.morning['out']) or (is_afternoon and already_checked.afternoon['in'] and already_checked.afternoon['out']) %}
+            <h2 class="text-lg font-semibold text-gray-700 mb-4">Bạn đã chấm công ca {{ 'sáng' if is_morning else 'chiều' }} hôm nay!</h2>
+            <a href="{{ url_for('employee_dashboard') }}" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                <i class="fas fa-arrow-left mr-2"></i> Quay lại Dashboard
+            </a>
+        {% else %}
+            <!-- Form chấm công -->
+            <h2 class="text-lg font-semibold text-gray-700 mb-4">
+                Chấm Công {{ 'Ca Sáng' if is_morning else 'Ca Chiều' if is_afternoon else 'Ngoài giờ làm' }}
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <video id="video" width="100%" height="auto" autoplay class="rounded-lg"></video>
+                    <canvas id="canvas" width="400" height="300" style="display: none;"></canvas>
+                    <form method="POST" id="attendance_form" enctype="multipart/form-data" class="mt-4 grid grid-cols-1 gap-4">
+                        <div>
+                            <label class="block text-gray-700">Loại Chấm Công</label>
+                            <select name="type" id="type_input" required class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                {% if is_morning %}
+                                    {% if not already_checked.morning['in'] %}
+                                        <option value="in">Check-In Sáng</option>
+                                    {% endif %}
+                                    {% if already_checked.morning['in'] and not already_checked.morning['out'] %}
+                                        <option value="out">Check-Out Sáng</option>
+                                    {% endif %}
+                                {% elif is_afternoon %}
+                                    {% if not already_checked.afternoon['in'] %}
+                                        <option value="in">Check-In Chiều</option>
+                                    {% endif %}
+                                    {% if already_checked.afternoon['in'] and not already_checked.afternoon['out'] %}
+                                        <option value="out">Check-Out Chiều</option>
+                                    {% endif %}
+                                {% endif %}
+                            </select>
+                        </div>
+                        {% if show_late_reason %}
+                            <div>
+                                <label class="block text-gray-700">{{ 'Lý Do Đi Muộn' if is_morning else 'Bạn làm giờ hay chính hay ca trực' }}</label>
+                                <textarea name="late_reason" id="late_reason" required class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600"></textarea>
+                                <p id="late_reason_error" class="text-red-600 text-sm mt-1 hidden">{{ 'Vui lòng nhập lý do đi muộn!' if is_morning else 'Vui lòng nhập loại giờ làm!' }}</p>
+                            </div>
+                        {% endif %}
+                        <div class="flex space-x-4">
+                            <button id="capture" type="button" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                                <i class="fas fa-camera mr-2"></i> Chụp Ảnh
+                            </button>
+                            <button id="location" type="button" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700">
+                                <i class="fas fa-map-marker-alt mr-2"></i> Chấm Công Bằng Vị Trí
+                            </button>
+                            <input type="file" name="image" id="image_input" style="display: none" />
+                            <input type="hidden" name="location" id="location_input" />
+                        </div>
+                    </form>
+                </div>
+                <div id="preview-container" style="display: none">
+                    <h3 class="text-md font-semibold text-gray-700 mb-2">Preview Ảnh</h3>
+                    <img id="preview" width="100%" height="auto" class="rounded-lg" />
+                    <div class="flex space-x-4 mt-4">
+                        <button id="confirm" type="button" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+                            <i class="fas fa-check mr-2"></i> Xác Nhận
+                        </button>
+                        <button id="retake" type="button" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-800">
+                            <i class="fas fa-redo mr-2"></i> Chụp Lại
+                        </button>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+<script src="{{ url_for('static', filename='js/camera.js') }}"></script>
+<script src="{{ url_for('static', filename='js/geolocation.js') }}"></script>
+<script>
+    console.log("Initializing attendance form script");
+
+    const captureButton = document.getElementById("capture");
+    const confirmButton = document.getElementById("confirm");
+    const form = document.getElementById("attendance_form");
+    const lateReasonInput = document.getElementById("late_reason");
+    const lateReasonError = document.getElementById("late_reason_error");
+
+    try {
+        captureButton.addEventListener("click", () => {
+            console.log("Capture button clicked");
+            const video = document.getElementById("video");
+            const canvas = document.getElementById("canvas");
+            const preview = document.getElementById("preview");
+            const previewContainer = document.getElementById("preview-container");
+            const context = canvas.getContext("2d");
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            preview.src = canvas.toDataURL("image/jpeg");
+            previewContainer.style.display = "block";
+        });
+
+        confirmButton.addEventListener("click", () => {
+            console.log("Confirm button clicked");
+            if (!form.checkValidity()) {
+                console.log("Form validation failed");
+                if (lateReasonInput && lateReasonInput.value.trim() === "") {
+                    console.log("Late reason/work type is empty, showing error");
+                    lateReasonError.classList.remove("hidden");
+                    lateReasonInput.focus();
+                }
+                form.reportValidity();
+                return;
+            }
+            const canvas = document.getElementById("canvas");
+            const imageInput = document.getElementById("image_input");
+            canvas.toBlob((blob) => {
+                console.log("Converting canvas to file");
+                const file = new File([blob], "capture.jpg", { type: "image/jpeg" });
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(file);
+                imageInput.files = dataTransfer.files;
+                console.log("Submitting form");
+                form.submit();
+            });
+        });
+
+        document.getElementById("retake").addEventListener("click", () => {
+            console.log("Retake button clicked");
+            document.getElementById("preview-container").style.display = "none";
+            document.getElementById("image_input").value = "";
+        });
+    } catch (error) {
+        console.error("Error in attendance form script:", error);
+    }
+</script>
+{% endblock %}

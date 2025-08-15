@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <h1 class="text-3xl font-bold text-gray-800 mb-6">Quản Lý Nhân Viên</h1>
+    
+    <!-- Form thêm user -->
+    <div class="bg-white p-6 rounded-lg shadow mb-6">
+        <h2 class="text-lg font-semibold text-gray-700 mb-4">Thêm Nhân Viên</h2>
+        <form method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+                <label class="block text-gray-700">Tên Đăng Nhập</label>
+                <input type="text" name="username" placeholder="Tên đăng nhập" class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600">
+            </div>
+            <div>
+                <label class="block text-gray-700">Mật Khẩu</label>
+                <input type="password" name="password" placeholder="Mật khẩu" class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600">
+            </div>
+            <div>
+                <label class="block text-gray-700">Họ Tên</label>
+                <input type="text" name="full_name" placeholder="Họ tên" class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600">
+            </div>
+            <div class="md:col-span-3">
+                <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                    <i class="fas fa-plus mr-2"></i> Thêm
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Bảng danh sách user -->
+    <div class="bg-white p-6 rounded-lg shadow">
+        <h2 class="text-lg font-semibold text-gray-700 mb-4">Danh Sách Nhân Viên</h2>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left">
+                <thead>
+                    <tr class="border-b">
+                        <th class="py-2">Tên</th>
+                        <th class="py-2">Trạng Thái</th>
+                        <th class="py-2">Hành Động</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                        <tr class="border-b">
+                            <td class="py-2">{{ user.full_name }} ({{ user.username }})</td>
+                            <td class="py-2">
+                                <span class="{{ 'text-green-600' if user.is_active else 'text-red-600' }}">
+                                    {{ 'Active' if user.is_active else 'Inactive' }}
+                                </span>
+                            </td>
+                            <td class="py-2">
+                                <form method="POST" action="{{ url_for('admin_edit_user', user_id=user.id) }}" class="flex space-x-2">
+                                    <button type="submit" name="activate" class="text-green-600 hover:text-green-800" {% if user.is_active %}disabled{% endif %}>
+                                        <i class="fas fa-check mr-1"></i> Kích Hoạt
+                                    </button>
+                                    <button type="submit" name="deactivate" class="text-yellow-600 hover:text-yellow-800" {% if not user.is_active %}disabled{% endif %}>
+                                        <i class="fas fa-ban mr-1"></i> Tắt
+                                    </button>
+                                    <button type="submit" name="delete" class="text-red-600 hover:text-red-800">
+                                        <i class="fas fa-trash mr-1"></i> Xóa
+                                    </button>
+                                    <a href="{{ url_for('admin_edit_user', user_id=user.id) }}" class="text-blue-600 hover:text-blue-800">
+                                        <i class="fas fa-edit mr-1"></i> Sửa
+                                    </a>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

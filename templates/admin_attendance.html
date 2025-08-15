@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <h1 class="text-3xl font-bold text-gray-800 mb-6">Chấm Công Nhân Viên</h1>
+
+    <!-- Filter Form -->
+    <div class="bg-white p-6 rounded-lg shadow mb-6">
+        <h2 class="text-lg font-semibold text-gray-700 mb-4">Lọc Bảng Chấm Công</h2>
+        <form method="POST" action="{{ url_for('admin_attendance') }}" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-gray-700">Tháng</label>
+                <input type="number" name="month" value="{{ month }}" min="1" max="12" required class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600">
+            </div>
+            <div>
+                <label class="block text-gray-700">Năm</label>
+                <input type="number" name="year" value="{{ year }}" min="2020" max="2030" required class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600">
+            </div>
+            <div>
+                <label class="block text-gray-700">Kỳ</label>
+                <select name="period" class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    <option value="month" {% if period == 'month' %}selected{% endif %}>Tháng</option>
+                    <option value="week" {% if period == 'week' %}selected{% endif %}>Tuần</option>
+                </select>
+            </div>
+            <div class="md:col-span-1 flex items-end">
+                <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 w-full">Lọc</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Share Form -->
+    <div class="bg-white p-6 rounded-lg shadow mb-6">
+        <h2 class="text-lg font-semibold text-gray-700 mb-4">Chia Sẻ Bảng Chấm Công</h2>
+        <form method="POST" action="{{ url_for('admin_share_attendance') }}" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-gray-700">Tháng</label>
+                <input type="number" name="month" value="{{ month }}" min="1" max="12" required class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600">
+            </div>
+            <div>
+                <label class="block text-gray-700">Năm</label>
+                <input type="number" name="year" value="{{ year }}" min="2020" max="2030" required class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600">
+            </div>
+            <div>
+                <label class="block text-gray-700">Kỳ</label>
+                <select name="period" class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    <option value="month" {% if period == 'month' %}selected{% endif %}>Tháng</option>
+                    <option value="week" {% if period == 'week' %}selected{% endif %}>Tuần</option>
+                </select>
+            </div>
+            <div class="md:col-span-1 flex items-end">
+                <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 w-full">
+                    <i class="fas fa-share-alt mr-2"></i> Chia Sẻ
+                </button>
+            </div>
+        </form>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="mt-4 text-green-600">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Bảng chấm công -->
+    <div class="bg-white p-6 rounded-lg shadow mb-6">
+        <h2 class="text-lg font-semibold text-gray-700 mb-4">Bảng Chấm Công {{ 'Tuần' if period == 'week' else 'Tháng' }} {{ days[0].strftime('%m/%Y') }}</h2>
+        <div class="overflow-x-auto">
+            <table class="w-full text-center">
+                <thead class="sticky top-0 bg-white">
+                    <tr class="border-b">
+                        <th class="py-2 sticky left-0 bg-white">Ngày</th>
+                        {% for user in users %}
+                            <th class="py-2">{{ user.full_name }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for day in days %}
+                        <tr class="border-b">
+                            <td class="py-2 sticky left-0 bg-white font-semibold">{{ day.strftime('%d/%m/%Y') }}</td>
+                            {% for user in users %}
+                                {% set data = table[user.id][day] %}
+                                {% if data.morning == 'X' and data.afternoon == 'X' %}
+                                    {% set status = '✓' %}
+                                    {% set color = '#d4edda' %}
+                                {% elif data.morning == 'X' and data.afternoon != 'X' %}
+                                    {% set status = 'Nghỉ Chiều' %}
+                                    {% set color = '#fff3cd' %}
+                                {% elif data.morning != 'X' and data.afternoon == 'X' %}
+                                    {% set status = 'Nghỉ Sáng' %}
+                                    {% set color = '#fff3cd' %}
+                                {% else %}
+                                    {% set status = 'Nghỉ' %}
+                                    {% set color = '#f8d7da' %}
+                                {% endif %}
+                                <td class="py-2" style="background-color: {{ color }};" title="Sáng: {{ data.morning }}&#013;Chiều: {{ data.afternoon }}">
+                                    {{ status }}
+                                    {% if (user.id, day) in attendances %}
+                                        <br><a href="{{ url_for('attendance_detail', att_id=attendances[(user.id, day)].id) }}" class="text-blue-600 hover:text-blue-800 text-xs">Chi Tiết</a>
+                                    {% endif %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                    <!-- Total Row -->
+                    <tr class="border-b font-bold">
+                        <td class="py-2 sticky left-0 bg-white">Tổng Ngày Công</td>
+                        {% for user in users %}
+                            <td class="py-2" style="background-color: #e9ecef;">{{ '{:.1f}'.format(work_totals[user.id]) }}</td>
+                        {% endfor %}
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Duyệt chấm công bổ sung -->
+    <div class="bg-white p-6 rounded-lg shadow">
+        <h2 class="text-lg font-semibold text-gray-700 mb-4">Duyệt Chấm Công Bổ Sung</h2>
+        {% if supp_atts %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="border-b">
+                            <th class="py-2">Nhân Viên</th>
+                            <th class="py-2">Ngày</th>
+                            <th class="py-2">Ca</th>
+                            <th class="py-2">Thời Gian</th>
+                            <th class="py-2">Lý Do</th>
+                            <th class="py-2">Ảnh</th>
+                            <th class="py-2">Hành Động</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for att in supp_atts %}
+                            <tr class="border-b">
+                                <td class="py-2">{{ att.user.full_name }}</td>
+                                <td class="py-2">{{ att.date.strftime('%d/%m/%Y') }}</td>
+                                <td class="py-2">{{ att.shift.capitalize() }}</td>
+                                <td class="py-2">{{ datetime.combine(att.date, att.start_time).strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td class="py-2">{{ att.reason or '-' }}</td>
+                                <td class="py-2">
+                                    <a href="{{ url_for('static', filename='images/' + att.image_proof) }}" target="_blank" class="text-blue-600 hover:text-blue-800">Xem</a>
+                                </td>
+                                <td class="py-2">
+                                    <form method="POST" action="{{ url_for('approve_supplementary_attendance', supp_id=att.id) }}" class="mb-2 inline-block">
+                                        <textarea name="admin_response" placeholder="Phản hồi" class="w-full p-2 border rounded text-sm mb-1"></textarea>
+                                        <button type="submit" class="bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700 text-sm w-full">Duyệt</button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('reject_supplementary_attendance', supp_id=att.id) }}" class="inline-block ml-2">
+                                        <textarea name="admin_response" placeholder="Phản hồi" class="w-full p-2 border rounded text-sm mb-1"></textarea>
+                                        <button type="submit" class="bg-red-600 text-white px-2 py-1 rounded hover:bg-red-700 text-sm w-full">Từ Chối</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-gray-600">Không có yêu cầu chấm công bổ sung nào đang chờ duyệt.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

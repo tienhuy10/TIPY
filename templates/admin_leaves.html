@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <h1 class="text-3xl font-bold text-gray-800 mb-6">Duyệt Nghỉ</h1>
+
+    <!-- Phần Duyệt Yêu Cầu Nghỉ Phép -->
+    <div class="bg-white p-6 rounded-lg shadow mb-6">
+        <h2 class="text-lg font-semibold text-gray-700 mb-4">Yêu Cầu Nghỉ Phép</h2>
+        {% if leaves %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="border-b">
+                            <th class="py-2">Nhân Viên</th>
+                            <th class="py-2">Ngày</th>
+                            <th class="py-2">Ca</th>
+                            <th class="py-2">Lý Do</th>
+                            <th class="py-2">Hành Động</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for leave in leaves %}
+                            <tr class="border-b">
+                                <td class="py-2">{{ leave.user.full_name }}</td>
+                                <td class="py-2">{{ leave.date.strftime('%d/%m/%Y') }}</td>
+                                <td class="py-2">{{ leave.shift.capitalize() }}</td>
+                                <td class="py-2">{{ leave.reason or '-' }}</td>
+                                <td class="py-2">
+                                    <form method="POST" action="{{ url_for('approve_leave', leave_id=leave.id) }}" class="inline">
+                                        <button type="submit" class="text-green-600 hover:text-green-800">
+                                            <i class="fas fa-check mr-1"></i> Duyệt
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('reject_leave', leave_id=leave.id) }}" class="inline">
+                                        <button type="submit" class="text-red-600 hover:text-red-800">
+                                            <i class="fas fa-times mr-1"></i> Từ Chối
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-gray-600">Không có yêu cầu nghỉ phép nào đang chờ duyệt.</p>
+        {% endif %}
+    </div>
+
+    <!-- Phần Lịch Nghỉ -->
+    <div class="bg-white p-6 rounded-lg shadow mb-6">
+        <h2 class="text-lg font-semibold text-gray-700 mb-4">
+            Lịch Nghỉ (Tuần Này, Thứ 2 - Chủ Nhật)
+        </h2>
+        <div class="overflow-x-auto">
+            <table class="w-full border text-center">
+                <thead>
+                    <tr class="bg-gray-100">
+                        <th class="border px-2 py-2">Ca / Ngày</th>
+                        {% for day in days %}
+                        <th class="border px-2 py-2">
+                            {{ day.strftime('%A<br />(%d/%m)')|safe }}
+                        </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Hàng Ca Sáng -->
+                    <tr>
+                        <td class="border font-semibold px-2 py-2">Ca Sáng</td>
+                        {% for day in days %}
+                        <td class="border px-2 py-2">
+                            {% if (day, 'morning') in leave_dict %} {% for person in leave_dict[(day, 'morning')] %}
+                            <span
+                                class="{% if person.status == 'approved' %}text-green-600{% elif person.status == 'pending' %}text-red-600{% else %}text-gray-600{% endif %}"
+                            >
+                                {{ person.name }} ({{ person.status.capitalize() }})<br />
+                            </span>
+                            {% endfor %} {% else %} - {% endif %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+
+                    <!-- Hàng Ca Chiều -->
+                    <tr>
+                        <td class="border font-semibold px-2 py-2">Ca Chiều</td>
+                        {% for day in days %}
+                        <td class="border px-2 py-2">
+                            {% if (day, 'afternoon') in leave_dict %} {% for person in leave_dict[(day, 'afternoon')] %}
+                            <span
+                                class="{% if person.status == 'approved' %}text-green-600{% elif person.status == 'pending' %}text-red-600{% else %}text-gray-600{% endif %}"
+                            >
+                                {{ person.name }} ({{ person.status.capitalize() }})<br />
+                            </span>
+                            {% endfor %} {% else %} - {% endif %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
